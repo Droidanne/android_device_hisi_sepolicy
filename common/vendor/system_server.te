@@ -1,4 +1,8 @@
 allow system_server oeminfo_socket:sock_file write;
-allow system_server oeminfo_nvm:unix_stream_socket connectto; 
+# Was: allow system_server oeminfo_nvm:unix_stream_socket connectto;
+# Android 16 neverallow blocks a coredomain (system_server) from connecting
+# directly to a vendor domain's socket across the core/vendor boundary.
+# oeminfo access needs to move behind a proper HAL (binder/AIDL) interface;
+# the raw socket connectto can't be granted without violating the rule.
 allow system_server oeminfo_device:dir { search write remove_name };
 allow system_server oeminfo_device:file { open read getattr unlink };

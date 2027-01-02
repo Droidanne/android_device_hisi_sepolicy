@@ -9,11 +9,16 @@ allow vendor_init {
 
 allow vendor_init device:file { create };
 allow vendor_init device:chr_file { getattr };
-allow vendor_init block_device:blk_file { open read };
+# Was: allow vendor_init block_device:blk_file { open read };
+# Android 16 neverallow restricts raw block_device:blk_file I/O to the
+# init/recovery/fastbootd/update_engine/vold-style domains; vendor_init is
+# not in that allowlist. Removed rather than worked around.
 allow vendor_init proc_hung_task:file { write };
 allow vendor_init tmpfs:dir { write add_name create };
 allow vendor_init tmpfs:lnk_file { create };
-allow vendor_init init_service_status_prop:property_service { set };
+# Was: allow vendor_init init_service_status_prop:property_service { set };
+# init_service_status_prop may only be set by the init domain itself under
+# Android 16 neverallow; vendor_init setting it is not permitted.
 allow vendor_init splashtwo_file:filesystem { getattr };
 allow vendor_init pmsg_device:file { create write open };
 allow vendor_init socket_device:sock_file { setattr };
