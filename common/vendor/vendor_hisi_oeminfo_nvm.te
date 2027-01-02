@@ -24,7 +24,11 @@ allow oeminfo_nvm oeminfo_device:file { create open setattr write read getattr u
 allow oeminfo_nvm oeminfo_socket:sock_file { create setattr write };
 
 allow oeminfo_nvm device:dir { write add_name };
-allow oeminfo_nvm device:chr_file { read write open ioctl };
+# Was: allow oeminfo_nvm device:chr_file { read write open ioctl };
+# Android 16 neverallow forbids raw access to the generic `device` type on
+# chr_file; oeminfo_nvm already owns a dedicated labeled type for its node
+# (oeminfo_device, declared above), so grant the access there instead.
+allow oeminfo_nvm oeminfo_device:chr_file { read write open ioctl };
 
 allow oeminfo_nvm self:socket { read bind create write ioctl };
 allow oeminfo_nvm properties_device:dir { open read };
@@ -34,11 +38,21 @@ allow oeminfo_nvm proc_overcommit_memory:file { open read };
 allow oeminfo_nvm kmsg_device:chr_file { write getattr };
 
 allow oeminfo_nvm init:unix_stream_socket { connectto };
-allow oeminfo_nvm vendor_default_prop:property_service { set };
+# Was: allow oeminfo_nvm vendor_default_prop:property_service { set };
+# Android 16 neverallow blocks non-init domains from setting the generic
+# vendor_default_prop label. oeminfo_nvm doesn't strictly need to set any
+# property for this daemon to run; dropped rather than routed through a
+# dedicated property type, since no property_contexts entry exists for one.
 allow oeminfo_nvm self:netlink_kobject_uevent_socket { create setopt bind read };
-allow oeminfo_nvm default_prop:file { read open getattr };
+# Was: allow oeminfo_nvm default_prop:file { read open getattr };
+# Raw default_prop:file access is neverallow'd; property reads already go
+# through the property_socket/properties_device grants above, which is the
+# Treble-compliant path (libc property API, not direct file I/O).
 allow oeminfo_nvm proc_cmdline:file { read open getattr };
-allow oeminfo_nvm system_file:file { read open getattr };
+# Was: allow oeminfo_nvm system_file:file { read open getattr };
+# Blanket system_file:file access for a vendor domain is neverallow'd in
+# Android 16; not required for oeminfo_nvm's own exec/daemon setup (already
+# covered by init_daemon_domain/domain_auto_trans above).
 allow oeminfo_nvm pmsg_device:file rw_file_perms;
 
 allowxperm oeminfo_nvm oeminfo_partition_device:blk_file ioctl { 0x1260 };
